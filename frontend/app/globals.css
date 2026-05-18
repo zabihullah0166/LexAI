@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #fafaf8;
+  --bg-secondary: #f2f2ee;
+  --bg-tertiary: #e8e8e2;
+  --border-default: #e2e2da;
+  --border-strong: #cecec4;
+  --text-primary: #0d0d0f;
+  --text-secondary: #4a4a52;
+  --text-muted: #9898a6;
+  --accent: #534ab7;
+  --accent-light: #eeedfe;
+  --accent-dark: #1a1a2e;
+}
+
+@layer base {
+  body {
+    @apply bg-surface-primary text-content-primary antialiased;
+  }
+}
+
+@layer components {
+  .label-caps {
+    @apply font-sans text-[11px] font-medium uppercase tracking-[0.06em] text-content-muted;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
