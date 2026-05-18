@@ -1,0 +1,269 @@
+================================================================================
+                         LEXAI PROJECT — DEVELOPMENT REPORT
+                    Multi-Agent Legal Document Analyzer (B2B SaaS)
+================================================================================
+
+Project root: lexai/
+  - backend/     FastAPI + LangGraph multi-agent pipeline
+  - frontend/    Next.js 14 App Router UI
+  - .env         API keys and environment configuration
+  - requirements.txt (root) — Python dependencies for the wider project
+
+Report generated: May 2026
+Scope: End-to-end LexAI platform — contract upload, AI analysis, risk reporting
+
+================================================================================
+                              EXECUTIVE SUMMARY
+================================================================================
+
+LexAI is a B2B SaaS application that lets legal and business teams upload
+contracts (PDF, DOCX, TXT) and receive AI-powered clause extraction, risk
+scoring, and plain-English summaries. The backend runs a LangGraph pipeline
+with four specialized agents; the frontend is a production-grade Next.js 14
+application with five primary routes, a custom design system, and full API
+integration.
+
+Tech stack (high level):
+  Backend:  Python, FastAPI, SQLAlchemy (async SQLite), LangGraph, LangChain/Groq
+  Frontend: Next.js 14, TypeScript, Tailwind CSS, shadcn-style Radix UI,
+            TanStack Query, Zustand, Framer Motion, Recharts, react-dropzone
+
+================================================================================
+                         DAY 1 — BACKEND FOUNDATION
+================================================================================
+
+Objective: Establish the API service, data model, and multi-agent analysis core.
+
+Step 1.1 — Project structure and configuration
+  - Created backend/ with modular layout: api/, agents/, models/, schemas/
+  - Added config.py for settings (API keys, model name via environment)
+  - Wired main.py with FastAPI app, lifespan hook, and CORS for localhost:3000
+
+Step 1.2 — Database and job persistence
+  - Implemented async SQLAlchemy setup (models/database.py)
+  - Defined Job model (models/job.py): id, status, document_name, risk_score,
+    clauses (JSON), summary, recommendations, metadata, error, created_at
+  - Added init_db() on startup to create SQLite tables automatically
+
+Step 1.3 — Pydantic schemas
+  - Created schemas/analyze.py: AnalyzeResponse, ClauseOut, ResultOut
+  - Standardized API contracts for upload response and full analysis results
+
+Step 1.4 — LangGraph agent pipeline
+  - Defined AnalysisState (agents/state.py) for shared pipeline state
+  - Built graph (agents/graph.py) with nodes and conditional routing
+  - Implemented four agent nodes:
+      * Document Parser      (agents/nodes/parser.py)
+      * Clause Extraction    (agents/nodes/clause_extractor.py)
+      * Risk Scoring         (agents/nodes/risk_scorer.py)
+      * Summary Writer       (agents/nodes/summary_writer.py)
+  - Added prompt templates (agents/prompts/templates.py) for LLM instructions
+
+Step 1.5 — Core API routes (initial)
+  - POST /api/v1/analyze          — upload file + JSON options → job_id
+  - GET  /api/v1/results/{id}     — full result payload
+  - GET  /api/v1/analyze/{id}/status — polling status (queued/processing/complete/failed)
+  - Background task run_analysis() invokes LangGraph and persists results
+
+Day 1 deliverables:
+  - Runnable FastAPI server on port 8000
+  - Working multi-agent pipeline with persistent job records
+  - Health endpoint: GET /health
+
+================================================================================
+                    DAY 2 — BACKEND COMPLETION & INTEGRATION
+================================================================================
+
+Objective: Harden the API, validate the pipeline, and support dashboard history.
+
+Step 2.1 — Analysis workflow refinement
+  - Validated file types: .pdf, .docx, .txt only
+  - Parsed Form options JSON: clause_extraction, risk_scoring, summary flags
+  - Stored agent_events and latency_ms in job metadata after pipeline completion
+  - Error handling: failed jobs update status and error message in database
+
+Step 2.2 — Risk scoring logic
+  - Clause-level risk_level and risk_score from LLM output
+  - Overall risk_score computed as average of clause scores
+  - Structured clause objects: title, section, page, original_text, explanation,
+    recommendation
+
+Step 2.3 — Testing and verification
+  - Added test_pipeline.py for end-to-end PDF analysis smoke tests
+  - Verified graph invocation (ainvoke) and database commit paths
+
+Step 2.4 — Documents history endpoint (dashboard support)
+  - Added GET /api/v1/documents with pagination (skip, limit)
+  - Returns items: job_id, document_name, status, risk_score, created_at
+  - Ordered by created_at descending for “recent activity” UI
+
+Step 2.5 — Environment and dependencies
+  - Backend requirements.txt (Groq, LangChain, FastAPI, SQLAlchemy, etc.)
+  - Root .env for GROQ_API_KEY and related secrets (not committed)
+
+Day 2 deliverables:
+  - Complete REST API surface for frontend integration
+  - Auditable metadata (latency, agent events) per job
+  - Paginated document history for dashboard and sidebar
+
+================================================================================
+              DAY 3 — FRONTEND FOUNDATION & DESIGN SYSTEM
+================================================================================
+
+Objective: Scaffold Next.js 14 app, design tokens, API layer, and app shell.
+
+Step 3.1 — Next.js 14 scaffolding
+  - Initialized frontend/ with App Router, TypeScript, Tailwind CSS, ESLint
+  - Installed: TanStack Query, Zustand, Framer Motion, Recharts, react-dropzone,
+    Lucide React, Radix UI primitives, class-variance-authority, tailwind-merge
+
+Step 3.2 — Design system implementation
+  - Custom palette: warm neutrals + deep indigo accent (#534AB7)
+  - Typography: Fraunces (headings) + DM Sans (body) via next/font/google
+  - Tailwind theme extensions (surface, line, content, accent, risk colors)
+  - globals.css: label-caps utility, border-only cards (no card shadows)
+  - UI primitives: Button, Switch, DropdownMenu (shadcn-style)
+
+Step 3.3 — API client and React Query hooks
+  - lib/api/client.ts — postAnalyze, getAnalysisStatus, getResult, getDocuments
+  - lib/api/types.ts — TypeScript interfaces aligned with backend schemas
+  - lib/api/queries.ts — useStartAnalysis, useAnalysisStatus (2s poll),
+    useAnalysisResult, useDocuments
+
+Step 3.4 — State management (Zustand)
+  - ui-store: sidebar open/close for tablet/mobile
+  - analyze-options-store: clause extraction, risk scoring, summary toggles
+  - pending-upload-store: handoff from dashboard quick-upload to /analyze
+
+Step 3.5 — App layout and navigation
+  - Root layout with Providers (QueryClientProvider)
+  - (app) route group with AppShell: fixed sidebar (240px), mobile hamburger,
+    bottom tab navigation on small screens
+  - Sidebar: nav links, recent documents with risk badges, user/plan mock,
+    LangSmith trace link
+
+Step 3.6 — Landing page (/)
+  - Navbar, hero with CTAs, HeroMockup component
+  - How it works (3 steps), features grid (6 cards), testimonials, CTA banner,
+    footer with product links
+
+Step 3.7 — Dashboard page (/dashboard)
+  - Four animated MetricCards (documents, high risk, avg score, tokens)
+  - VolumeChart (Recharts area chart)
+  - DocumentsTable with risk score + mini progress bar
+  - QuickAnalyzeCard with DropZone shortcut
+
+Day 3 deliverables:
+  - Branded marketing landing page
+  - Authenticated-style app shell with responsive navigation
+  - Dashboard wired to GET /documents (with loading/error states)
+
+================================================================================
+           DAY 4 — ANALYSIS FLOW, RESULTS UI & PRODUCTION BUILD
+================================================================================
+
+Objective: Complete upload → processing → results journey and ship a buildable app.
+
+Step 4.1 — Analyze workflow (/analyze)
+  - DropZone (react-dropzone): PDF/DOCX/TXT, 50MB limit, file preview card
+  - AnalysisOptions: three toggle cards with Radix Switch
+  - Run button → POST /analyze → redirect to /analyze/[id]
+  - sessionStorage for filename display on processing page
+
+Step 4.2 — Processing page (/analyze/[id])
+  - AnalyzeRunClient: polls status every 2s via TanStack Query
+  - AgentPipeline: four rows (Parser, Clause, Risk, Summary) with states
+  - LogStream: monospace dark panel with RUN/DONE/WAIT styling
+  - Top indigo progress bar; cancel returns to dashboard
+  - On status=complete: prefetch results → redirect to /results/[id]
+
+Step 4.3 — Results page (/results/[id])
+  - ResultsView: breadcrumbs, metadata row, ExportMenu, Share report
+  - Metric cards: overall risk, high risk clauses, flagged, safe
+  - TabGroup: Clause Analysis | Executive Summary | Recommendations | Agent Traces
+  - ClauseList + ClauseCard: expandable cards, risk filters, staggered motion
+  - Sticky sidebar: RiskScoreCard (animated counter + gradient bar),
+    summary excerpt, top recommendations, TracePanel (LangSmith metadata)
+
+Step 4.4 — Shared components (checklist)
+  - Navbar, Sidebar, DropZone, AnalysisOptions, AgentPipeline, LogStream
+  - RiskScoreCard, ClauseCard, ClauseList, MetricCard, RiskBadge
+  - TabGroup, ExportMenu, TracePanel, MotionPage (page transitions)
+
+Step 4.5 — Supporting utilities
+  - lib/risk.ts — normalizeRiskLevel, riskFromScore, risk labels
+  - lib/summary-format.tsx — bold **term** rendering in summaries
+
+Step 4.6 — Build, lint, and bug fixes
+  - Fixed Sidebar.tsx typo (doc → d) blocking TypeScript build
+  - Fixed Framer Motion variants ease typing (as const)
+  - Fixed ResultsView useMemo dependency warning
+  - Fixed Recharts ResponsiveContainer SSR dimensions on dashboard
+  - Removed unused StreamingResponse import in backend analyze.py
+  - npm run build: SUCCESS (all routes compile)
+
+Day 4 deliverables:
+  - Full end-to-end user flow: upload → process → results
+  - Portfolio-quality UI matching spec (Notion/Stripe/Harvey tone)
+  - Production build passing with zero blocking errors
+
+================================================================================
+                            APPLICATION ROUTES
+================================================================================
+
+Frontend (Next.js):
+  /                    Landing / marketing
+  /dashboard           Metrics, recent activity, quick analyze
+  /analyze             Upload + configure + run analysis
+  /analyze/[id]        Real-time processing view
+  /results/[id]        Full analysis report
+
+Backend (FastAPI, prefix /api/v1):
+  POST   /analyze
+  GET    /analyze/{job_id}/status
+  GET    /results/{job_id}
+  GET    /documents?skip=&limit=
+  GET    /health
+
+================================================================================
+                         HOW TO RUN THE PROJECT
+================================================================================
+
+1. Backend (from backend/ or project root per your setup):
+   - Set GROQ_API_KEY (and related vars) in .env
+   - pip install -r requirements.txt
+   - uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+2. Frontend (from frontend/):
+   - npm install
+   - npm run dev          → http://localhost:3000
+   - Optional: NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+
+3. Production build (frontend):
+   - npm run build && npm start
+
+================================================================================
+                         KNOWN LIMITATIONS / FUTURE WORK
+================================================================================
+
+  - Export PDF / share: UI present; server-side PDF generation not implemented
+  - Authentication: mock user (Alex Kim / Pro) — no real auth layer
+  - Team / Settings nav items: disabled placeholders
+  - Token usage on dashboard: estimated from document count, not live billing API
+  - LangSmith links: point to smith.langchain.com; run IDs not deep-linked
+  - Delete document action: UI disabled; no DELETE endpoint yet
+
+================================================================================
+                              CONCLUSION
+================================================================================
+
+Over four development days, LexAI progressed from a LangGraph-backed FastAPI
+service to a complete full-stack product: persistent job storage, four-agent
+contract analysis, and a polished Next.js frontend with marketing, dashboard,
+upload/configure, live processing, and detailed results views. The codebase is
+organized for maintainability (typed API layer, reusable components, clear route
+groups) and builds successfully for deployment.
+
+================================================================================
+                              END OF REPORT
+================================================================================
