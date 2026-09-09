@@ -1,6 +1,6 @@
-# LexAI
+# ContractLens
 
-LexAI is a multi-agent legal document analyzer for contracts and agreements. Upload a PDF, DOCX, or TXT file, and LexAI extracts key clauses, scores clause-level risk, writes a plain-English executive summary, and stores the analysis history for review in a dashboard.
+ContractLens is a multi-agent legal document analyzer for contracts and agreements. Upload a PDF, DOCX, or TXT file, and ContractLens extracts key clauses, scores clause-level risk, writes a plain-English executive summary, and stores the analysis history for review in a dashboard.
 
 > This project is an AI-assisted legal analysis tool. It is not a replacement for qualified legal advice.
 
@@ -43,7 +43,7 @@ LexAI is a multi-agent legal document analyzer for contracts and agreements. Upl
 ## Project Structure
 
 ```text
-lexai/
+ContractLens/
 |-- backend/
 |   |-- agents/              # LangGraph state, graph, prompts, and agent nodes
 |   |-- api/routes/          # FastAPI routes
@@ -76,11 +76,11 @@ Create a `.env` file inside `backend/`:
 ```env
 GROQ_API_KEY=your_groq_api_key
 DEFAULT_MODEL=llama-3.1-8b-instant
-DATABASE_URL=sqlite+aiosqlite:///./lexai.db
+DATABASE_URL=sqlite+aiosqlite:///./ContractLens.db
 
 # Optional LangSmith tracing
 LANGSMITH_API_KEY=your_langsmith_api_key
-LANGCHAIN_PROJECT=lexai-dev
+LANGCHAIN_PROJECT=ContractLens-dev
 LANGCHAIN_TRACING_V2=true
 ```
 
@@ -95,8 +95,8 @@ NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/lexai.git
-cd lexai
+git clone https://github.com/your-username/ContractLens.git
+cd ContractLens
 ```
 
 ### 2. Set up the backend
@@ -144,7 +144,7 @@ http://localhost:3000
 
 ## How It Works
 
-LexAI runs uploaded documents through a LangGraph pipeline:
+ContractLens runs uploaded documents through a LangGraph pipeline:
 
 1. **Parser** extracts text from PDF, DOCX, or TXT files.
 2. **Clause Extraction Agent** identifies significant legal clauses and returns structured JSON.
